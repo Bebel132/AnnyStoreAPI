@@ -1,0 +1,6 @@
+@AnnyStore_HostAddress = http://localhost:5100
+
+GET {{AnnyStore_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
