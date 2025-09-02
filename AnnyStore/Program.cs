@@ -69,14 +69,6 @@ var app = builder.Build();
 app.UseCors(MyAllowSpecificOrigins);
 //app.UseCors("AllowNgrok");
 
-app.MapPost("/logout", async (
-    SignInManager<User> SignInManager
-) =>
-{
-    await SignInManager.SignOutAsync();
-    return Results.Ok();
-}).RequireAuthorization().WithTags("Auth");
-
 app.MapGet("/me", (ClaimsPrincipal user) =>
 {
     var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
