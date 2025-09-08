@@ -113,7 +113,10 @@ namespace AnnyStore.Controllers
         [Authorize]
         public async Task<ActionResult<CartItem>> PostCartItem(CartItem cartItem)
         {
-            var cartItemExists = await _context.CartItems.FirstOrDefaultAsync(a => a.ProductId == cartItem.ProductId);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var cartItemExists = await _context.CartItems.FirstOrDefaultAsync(a => a.ProductId == cartItem.ProductId 
+                && a.Cart.UserId == userId);
+
             if (cartItemExists == null) {
                 var product = await _context.Products.FindAsync(cartItem.ProductId);
 

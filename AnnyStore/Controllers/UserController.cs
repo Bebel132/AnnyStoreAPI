@@ -24,9 +24,37 @@ namespace AnnyStore.Controllers
 
         public class RegisterUser
         {
-            public string Email { get; set; }
-            public string Username { get; set; }
-            public string Password { get; set; }
+            public string Email { get; set; } = string.Empty;
+            public string Username { get; set; } = string.Empty;
+            public string Password { get; set; } = string.Empty;
+        }
+
+        public class LoginUser
+        {
+            public string Email { get; set; } = string.Empty;
+            public string Password { get; set; } = string.Empty;
+        }
+
+        [HttpPost("Login")]
+        public async Task<IActionResult> Login([FromBody] LoginUser value)
+        {
+            var user = _userManager.FindByEmailAsync(value.Email);
+            if (user == null) return Unauthorized();
+
+            var result = await _signInManager.PasswordSignInAsync(
+                user.Result.UserName,
+                value.Password,
+                isPersistent: true,
+                lockoutOnFailure: true
+            );
+
+            if (result.Succeeded)
+            {
+                return Ok();
+            } else
+            {
+                return Unauthorized();
+            }
         }
 
         [HttpPost("Signin")]
