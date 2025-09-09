@@ -25,7 +25,7 @@ namespace AnnyStore.Controllers
         public class RegisterUser
         {
             public string Email { get; set; } = string.Empty;
-            public string Username { get; set; } = string.Empty;
+            public string NickName { get; set; } = string.Empty;
             public string Password { get; set; } = string.Empty;
         }
 
@@ -42,7 +42,7 @@ namespace AnnyStore.Controllers
             if (user == null) return Unauthorized();
 
             var result = await _signInManager.PasswordSignInAsync(
-                user.Result.UserName,
+                user.Result.NickName,
                 value.Password,
                 isPersistent: true,
                 lockoutOnFailure: true
@@ -63,7 +63,7 @@ namespace AnnyStore.Controllers
             var user = new User
             {
                 Email = value.Email,
-                UserName = value.Username,
+                NickName = value.NickName,
             };
 
             var result = await _userManager.CreateAsync(user, value.Password);
@@ -89,6 +89,46 @@ namespace AnnyStore.Controllers
             return Ok();
         }
 
+        [HttpPost("UploadProfilePicture")]
+        [Authorize]
+        public async Task<IActionResult> UploadProfilePicture(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { Error = "Nenhum arquivo enviado." });
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Unauthorized();
+
+            // Converte o arquivo para byte[]
+            using (var memoryStream = new MemoryStream())
+            {
+                await file.CopyToAsync(memoryStream);
+                user.ProfilePicture = memoryStream.ToArray();
+            }
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok();
+        }
+
+        [HttpGet("ProfilePictureRaw")]
+        [Authorize]
+        public async Task<IActionResult> GetProfilePictureRaw()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Unauthorized();
+
+            if (user.ProfilePicture == null || user.ProfilePicture.Length == 0)
+                return NotFound();
+
+            return File(user.ProfilePicture, "image/png");
+        }
+
         [HttpGet]
         [Authorize]
         public async Task<IActionResult> GetUser()
@@ -98,7 +138,7 @@ namespace AnnyStore.Controllers
             {
                 return Unauthorized();
             }
-            return Ok(new { user.UserName, user.Email, user.Id });
+            return Ok(new { user.ProfilePicture, user.NickName, user.Email, user.Id });
         }
 
         [HttpPut]
@@ -117,13 +157,13 @@ namespace AnnyStore.Controllers
             }
 
             user.Email = value.Email;
-            user.UserName = value.Username;
+            user.NickName = value.NickName;
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
             {
                 return BadRequest(result.Errors);
             }
-            return Ok(new { user.UserName, user.Email, user.Id });
+            return Ok(new { user.NickName, user.Email, user.Id });
         }
     }
 }
