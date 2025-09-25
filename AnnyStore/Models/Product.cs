@@ -15,6 +15,6 @@ namespace AnnyStore.Models
         [Required]
         public required float Price { get; set; }
 
-        public string? File {  get; set; }
+        public byte[]? File { get; set; } = null;
     }
 }

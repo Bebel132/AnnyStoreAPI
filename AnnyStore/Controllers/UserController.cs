@@ -1,4 +1,5 @@
 ﻿using AnnyStore.Context;
+using AnnyStore.DTOs.User;
 using AnnyStore.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -22,27 +23,14 @@ namespace AnnyStore.Controllers
             _context = context;
         }
 
-        public class RegisterUser
-        {
-            public string Email { get; set; } = string.Empty;
-            public string NickName { get; set; } = string.Empty;
-            public string Password { get; set; } = string.Empty;
-        }
-
-        public class LoginUser
-        {
-            public string Email { get; set; } = string.Empty;
-            public string Password { get; set; } = string.Empty;
-        }
-
         [HttpPost("Login")]
-        public async Task<IActionResult> Login([FromBody] LoginUser value)
+        public async Task<IActionResult> Login([FromBody] LoginUserDto value)
         {
             var user = _userManager.FindByEmailAsync(value.Email);
             if (user == null) return Unauthorized();
 
             var result = await _signInManager.PasswordSignInAsync(
-                user.Result.NickName,
+                user.Result.UserName,
                 value.Password,
                 isPersistent: true,
                 lockoutOnFailure: true
@@ -58,12 +46,15 @@ namespace AnnyStore.Controllers
         }
 
         [HttpPost("Signin")]
-        public async Task<IActionResult> Register([FromBody] RegisterUser value)
+        public async Task<IActionResult> Register([FromBody] RegisterUserDto value)
         {
+            if(!ModelState.IsValid) return BadRequest(ModelState);
+
             var user = new User
             {
                 Email = value.Email,
-                NickName = value.NickName,
+                NickName = "",
+                UserName = value.Email
             };
 
             var result = await _userManager.CreateAsync(user, value.Password);
@@ -94,7 +85,7 @@ namespace AnnyStore.Controllers
         public async Task<IActionResult> UploadProfilePicture(IFormFile file)
         {
             if (file == null || file.Length == 0)
-                return BadRequest(new { Error = "Nenhum arquivo enviado." });
+                return BadRequest();
 
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
@@ -143,7 +134,7 @@ namespace AnnyStore.Controllers
 
         [HttpPut]
         [Authorize]
-        public async Task<IActionResult> UpdateUser([FromBody] RegisterUser value)
+        public async Task<IActionResult> UpdateUser([FromBody] UpdateUserDto value)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)

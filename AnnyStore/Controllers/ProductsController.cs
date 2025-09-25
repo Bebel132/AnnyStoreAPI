@@ -103,6 +103,31 @@ namespace AnnyStore.Controllers
             return NoContent();
         }
 
+        [HttpPost("UploadProductPicture")]
+        [Authorize]
+        public async Task<IActionResult> UploadProductPicture(IFormFile file, int id)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest();
+
+            var product = await _context.Products.FindAsync(id);
+            if (product == null)
+                return NotFound();
+
+            using (var memoryStream = new MemoryStream())
+            {
+                await file.CopyToAsync(memoryStream);
+                product.File = memoryStream.ToArray();
+            }
+
+            var result = await _context.SaveChangesAsync();
+
+            if (result != 1) 
+                return BadRequest();
+
+            return Ok(product);
+        }
+
         private bool ProductExists(int id)
         {
             return _context.Products.Any(e => e.Id == id);

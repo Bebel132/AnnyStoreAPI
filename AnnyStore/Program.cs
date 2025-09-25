@@ -1,7 +1,7 @@
 ﻿using AnnyStore.Context;
 using AnnyStore.Models;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.OData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -28,8 +28,25 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AppDbContext>(
     options => options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddIdentityApiEndpoints<User>()
-    .AddEntityFrameworkStores<AppDbContext>();
+builder.Services.AddIdentityCore<User>(options =>
+    {
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredLength = 6;
+    }
+)
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager()
+    .AddUserManager<UserManager<User>>();
+builder.Services.AddAuthentication().AddCookie(IdentityConstants.ApplicationScheme, options =>
+{
+    options.LoginPath = "/login";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
 var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 
@@ -74,8 +91,6 @@ app.MapGet("/me", (ClaimsPrincipal user) =>
     var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
     return Results.Ok(new { userID = userId });
 }).RequireAuthorization().WithTags("Auth");
-
-app.MapIdentityApi<User>().WithTags("Auth");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
